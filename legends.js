@@ -135,7 +135,7 @@
   die('pass','见好就收','有机会继续时主动收手。',r=>r.life.dice.pass>0);
   die('door','还有一条路','通过听天开启并完成余缘。',r=>r.life.dice.extra>0);
   die('triple','事不过三','同一件事连续听天三次。',r=>r.life.dice.best>=3);
-  die('fourth','第四声','进入续抽衰减阶段。',r=>r.life.dice.best>=4);
+  die('fourth','第四声','命线开始变细时仍继续听天。',r=>r.life.dice.best>=4);
   die('five','一线悬天','单次连到第五次。',r=>r.life.dice.best>=5,true);
   die('save','随心不随天','一世亲自决定至少四道题，全程未听天。',r=>r.choices.length>=4&&r.life.dice.total===0);
   die('sky','虚空落墨','遇到墨色倒流的星河异象。',r=>r.life.dice.rare>0,true);

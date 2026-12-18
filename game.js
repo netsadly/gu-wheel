@@ -291,6 +291,8 @@
   }
   Core._successP = successP; Core._deathP = deathP;
 
+  // 同一事件在不同转数可以换一段结果文案（byRealm），只影响文字。
+  function resText(run, o) { return (o.byRealm && o.byRealm[run.realm]) || o.text; }
   function resolveEvent(run, ev, rng) {
     var R = D.realms[run.realm];
     run.usedOnce[ev.id] = true;
@@ -306,7 +308,7 @@
       var great = ev.great && (check.great || roll < p * 0.3);
       var res = great ? ev.great : ev.ok;
       applyFx(run, res.fx, res.flags);
-      e.result = fill(run, res.text, context); e.tone = "good";
+      e.result = fill(run, resText(run, res), context); e.tone = "good";
       if (great) { e.great = true; run.highlights.push(R.name + " · " + ev.title + "，大获全胜"); }
       else if (ev.mascot) run.highlights.push(R.name + " · 遇见一只橙色小蛊");
       else if (ev.flagsHighlight) run.highlights.push(R.name + " · " + ev.title);
@@ -317,7 +319,7 @@
     var fx=ev.fail.fx;
     if (check.protect) fx=Object.assign({},fx,{atk:Math.max(0,fx?.atk||0),res:Math.max(0,fx?.res||0)});
     applyFx(run, fx, ev.fail.flags);
-    e.result = fill(run, ev.fail.text, context); e.tone = "bad";
+    e.result = fill(run, resText(run, ev.fail), context); e.tone = "bad";
     if (ev.death) {
       if (rng() < deathP(run, check.death)) {
         // 护身之力发生在判死前，不能接在死亡日志后。
@@ -418,7 +420,7 @@
       p = clamp(p, 0.05, 0.95) * (B.gateScale[r] || 1);
       if(t===bt.maxTry) {
         p=pathChance;
-        out.push({type:'narr',text:(r===5?'跨窍之桥':'天外一阶')+'重现。最后一次机会，成功率 '+Math.round(p*100)+'%。'});
+        out.push({type:'narr',text:(r===5?'跨窍之桥':'天外一阶')+'重现。这是最后一次机会。',oddsText:'成功率 '+Math.round(p*100)+'%。'});
       }
       if (rng() < p) {
         if (t===bt.maxTry) {
@@ -520,6 +522,7 @@
     var c = run.pending; if (!c) return [];
     var o = c.options[idx] || c.options[0];
     run.pending = null;
+    if (o.sign) return logEntries(run, GZ.Sign.choose(run, c, o, rng));
     if (o.listen || c.more || c.extra) return logEntries(run,GZ.Fortune.choose(run,c,o,rng));
     var R = D.realms[run.realm];
     var before = run.stats.align;

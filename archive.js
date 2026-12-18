@@ -11,7 +11,7 @@
   const list=(a,n,check)=>Array.isArray(a)&&a.length<=n&&a.every(check);
   const textList=(a,n)=>list(a,n,x=>str(x)&&x.trim());
   const strings=['changes','reviews','choices','bonds','echoes','omens','chords','worlds'];
-  const defaults=()=>({speed:'normal',voice:'origin',title:'',aura:'',reduce:false});
+  const defaults=()=>({speed:'normal',voice:'origin',title:'',aura:'',reduce:false,showOdds:false});
   function stats() {
     return {runs:0,six:0,nine:0,longest:0,shortest:0,rolls:0,best:0,rerolls:0,revivals:0,
       righteous:0,demonic:0,neutral:0,aptitude:{},identity:{},deaths:{}};
@@ -101,6 +101,11 @@
     if(!obj(p)) return false;
     if(['origin','sober','sharp'].includes(p.voice)) b.settings.voice=p.voice; else valid=false;
     if(typeof p.reduce==='boolean') b.settings.reduce=p.reduce; else valid=false;
+    // 早期 V2 存档没有这一项。缺省沿用沉浸模式，显式配置须为布尔值。
+    if(Object.hasOwn(p,'showOdds')) {
+      if(typeof p.showOdds==='boolean') b.settings.showOdds=p.showOdds;
+      else valid=false;
+    }
     for(const key of ['aura','title']) {
       if(p[key]===''||typeof p[key]==='string'&&Object.hasOwn(b[key+'s'],p[key])) b.settings[key]=p[key];
       else valid=false;

@@ -35,14 +35,15 @@
       options[1].label='分路探查';
       options[1].text='你们约好在山顶会合，临行前各裹紧了蓑衣。';
     }
+    if (c.danger) text+=' 此事有生死之险，冒险或听天均可能陨落。';
+    options.push({label:'听天由命',hint:'或有奇遇 · 命线可续',oddsText:' '+pct(F.chance(chain,1)),listen:true});
+    const entry=issue(r,{...c,options,chain},text);
     const risk=options[0].risk;
     if (risk) {
       const p=C._successP(r,risk.check,risk.diff,risk.pathBonus);
-      text+=' 「'+options[0].label+'」把握 '+pct(p)+'。';
+      entry.oddsText=' 「'+options[0].label+'」把握 '+pct(p)+'。';
     }
-    if (c.danger) text+=' 此事有生死之险，冒险或听天均可能陨落。';
-    options.push({label:'听天由命',hint:'有机会另逢奇遇 · 续抽 '+pct(F.chance(chain,1)),listen:true});
-    return [issue(r,{...c,options,chain},text)];
+    return [entry];
   };
   const second=[
     ['旧物中滚出一颗异色的珠子，恰能温养空窍。','风声中有人点明了关键。','稍一分神，失了眼前的先机。'],
@@ -105,7 +106,7 @@
       r.highlights.push(D.realms[r.realm].name+' · '+c.title+'，听天由命');
     }
     chain.n++; d.total++; d.best=Math.max(d.best,chain.n);
-    out.push({type:'chosen',label:'听天由命 · '+chain.n,text:chain.n===1?'你将此事交给天意。':'你决定再试一次。'});
+    out.push({type:'chosen',label:chain.n===1?'听天由命':'再听一回',text:chain.n===1?'你将此事交给天意。':'你又把手伸向那根命线。'});
     consequence(r,chain,out,rng);
     if(r.done||r.replayPlan) return;
     const result=d.results.at(-1);
@@ -113,10 +114,12 @@
     if(result.chance && rng()<result.chance) {
       result.offered=true;
       const next=F.chance(chain,chain.n+1);
-      const msg='已连听 '+chain.n+' 次。收手可保留现有结果。再试可能得福也可能受损。'+
-        (chain.safe?' 十绝之劫已解。':c.danger?' 此处仍有陨落风险。':'')+(next?' 再试后续抽率 '+pct(next)+'。':' 下次为最后一次。');
-      out.push(issue(r,{id:c.id,title:'命线未断 · '+chain.n+' 连',chain,more:true,danger:c.danger&&!chain.safe,options:[
-        {label:'就此收手',hint:'保留所得'},{label:'再听一次',listen:true,hint:next?'续抽 '+pct(next):'最后一次'}
+      // 只换说法：命线的粗细对应「再听之后还能续上」的机会，具体数字留在按钮小字里。
+      const thread=!next?'只剩一缕':next>=0.4?'尚韧':next>=0.15?'渐细':'将断';
+      const msg='你已听天 '+chain.n+' 回。此时收手，所得不失；再听一回，或福或祸。'+
+        (chain.safe?'十绝之劫已解。':c.danger?'此处仍有性命之忧。':'')+(next?'':'这是最后一回。');
+      out.push(issue(r,{id:c.id,title:'命线'+thread+' · 第 '+chain.n+' 回',chain,more:true,danger:c.danger&&!chain.safe,options:[
+        {label:'就此收手',hint:'保留所得'},{label:'再听一回',listen:true,hint:next?'命线可续':'最后一回',oddsText:next?' '+pct(next):''}
       ]},msg));
     } else branch(r,chain,out);
   }

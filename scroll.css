@@ -32,6 +32,10 @@ button:focus-visible,summary:focus-visible,select:focus-visible{outline:2px soli
 .setting{display:flex;align-items:center;justify-content:space-between;padding:12px 3px;border-bottom:1px solid var(--line)}
 .setting select{font:inherit;color:var(--ink);padding:3px 14px;border:1px solid var(--line2);background:var(--mist)}
 .setting input{height:22px;width:22px;accent-color:var(--red)}
+.notice-box h3{margin:18px 0 4px;font-size:18px;font-weight:normal;color:var(--red);text-align:left}
+.notice-box p{font-size:16px;margin:8px 0;text-align:justify;line-height:1.75;color:var(--ink2)}
+.notice-box .btn{margin-top:14px}
+#notice-title:focus{outline:none}
 .grade{font-size:14px;color:var(--tone);border:1px solid currentColor;padding:3px;line-height:1;letter-spacing:0;border-radius:2px;flex:none}
 .t0,[data-rarity="0"]{--tone:#625e54}
 .t1,[data-rarity="1"]{--tone:#27634e}
@@ -290,8 +294,14 @@ body[data-aura="moon"] > #aura-art > i,.aura-preview[data-aura="moon"] > .mini-a
 .choice-k{margin-bottom:6px}
 #life-sticky .speed{flex:none;margin-left:8px}
 #life-sticky .life-head{overflow:hidden}
-#life-sticky .fold-btn{background:var(--paper)}
-#life-sticky .bar.sticky{background:var(--paper)}
+#life-sticky,#life-sticky .fold-btn,#life-sticky .bar.sticky{background:var(--paper)}
+.life-log .prologue{padding:12px 0 10px;border-block:1px solid var(--line2);margin:16px 0 22px}
+.prologue:before{display:none}
+.prologue .le-t{min-height:36px;color:var(--red);letter-spacing:.24em}
+.prologue .le-t:after{content:"";flex:1;height:1px;background:var(--line)}
+.prologue .le-x p{text-indent:2em;text-align:justify;margin:6px 0;line-height:1.84}
+.prologue.reading-now{cursor:pointer}
+.prologue .prologue-next{order:1;font-size:15px;color:var(--ink2);padding:6px 0 6px 10px;letter-spacing:.04em}
 .growth{margin:12px 0;font-size:15px}
 .growth summary{cursor:pointer;color:var(--pine);padding:6px 0}
 .growth .entry{padding:4px 1px}
@@ -439,3 +449,30 @@ body[data-aura="moon"] > #aura-art > i,.aura-preview[data-aura="moon"] > .mini-a
 @media (max-width:359px) and (min-height:546px){
   #night-verse{top:35%;font-size:15px}
 }
+/* V2.3 命书技：替换听天由命的专属选项，颜色跟随命书品质 */
+.choice-btn.sign{background:color-mix(in srgb,var(--tone) 9%,transparent);color:var(--tone);border-color:color-mix(in srgb,var(--tone) 55%,transparent)}
+.choice-btn.sign span:before{content:'◆';margin-right:6px}
+.choice-btn.sign small{color:var(--tone);opacity:.85}
+.choice-btn.sign:active{background:var(--tone);color:var(--paper)}
+.result-note.sign-note{color:var(--ink2);margin-top:6px}
+.sign-note summary{color:var(--tone,var(--ink));cursor:pointer;line-height:1.6;padding:3px 0}
+@media (max-height:670px){
+  #settings-modal .pane{padding-block:14px}
+  #settings-modal .setting{padding-block:6px}
+  #settings-modal .folio-title{margin-bottom:6px}
+  #settings-modal .tip{margin:8px 0 3px}
+  #settings-modal .btn.text{margin-block:0}
+  .result-note.sign-note{margin-top:2px;line-height:1.4}
+}
+@media (max-height:600px) and (max-width:420px){
+  .result{padding:0;line-height:1.42}
+  .sign-note summary{font-size:13px}
+  .stage:has(.reel){min-height:144px}
+  .reel{--row:46px}
+}
+@media (min-width:940px) and (max-width:1150px) and (min-height:540px){
+  .folio-title.desktop{font-size:17px;letter-spacing:.06em;gap:6px;white-space:nowrap}
+  .folio-title.desktop:before,.folio-title.desktop:after{width:18px;flex-shrink:1}
+}
+.log-chosen.sign b{color:var(--tone)}
+.log-chosen.sign b:before{content:'◆ 命书技 · '}

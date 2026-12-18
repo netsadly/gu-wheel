@@ -19,7 +19,14 @@
     const tags=xs=>'<div class="inscriptions">'+xs.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div>';
     const chords=ids=>ids.map(id=>find(M.chords,id).name);
     const choiceList=xs=>xs.map(prose).join('');
+    // 数字到渲染时才拼入，开关不参与抽取、入账或回溯。
+    let showOdds=false;
+    const withOdds=(text,detail)=>showOdds&&detail?text+detail:text;
+    const powerText=id=>withOdds(M.powers[id].desc,M.powers[id].oddsText);
+    const wheelPercent=(w,o)=>Number((100*M.odds(w,o)).toFixed(3))+'%';
     function applyStyle(settings) {
+      showOdds=settings.showOdds;
+      $('#btn-odds').hidden=!showOdds;
       document.body.dataset.aura=settings.aura;
       document.body.classList.toggle('still',settings.reduce);
       const badge=$('#worn-title');
@@ -42,24 +49,21 @@
         prose('七抽定下出身，三声蝉鸣可改命。')+prose('若逢两难，不妨听一回天意。或有奇缘，亦有代价。');
     }
     function chances(w) {
-      $('#chance-header').textContent=w.label+' · 天机';
+      $('#chance-header').textContent=w.label+(showOdds?' · 天机':' · 签目');
       $('#draw-probabilities').innerHTML='<div class="prob-list">'+w.options.map(o=>
-        '<div class="prob-row">'+seal(w,o)+'<span>'+esc(o.name)+'</span><em>'+
-        Number((100*M.odds(w,o)).toFixed(3))+'%</em></div>').join('')+'</div>'+
-        prose(w.key==='body'?'已抽得十绝体，此轮只揭晓体质。重抽将重置整项资质。':'按权重抽取。扇面与滚动仅作演示，重抽不改变权重。');
+        '<div class="prob-row">'+seal(w,o)+'<span>'+esc(o.name)+'</span>'+
+        (showOdds?'<em>'+wheelPercent(w,o)+'</em>':'')+'</div>').join('')+'</div>';
     }
     function reading(picks) {
       const a=M.appraise(picks);
       const percent=(a.probability*100).toFixed(Math.max(2,2-Math.floor(Math.log10(a.probability*100))));
       $('#summary-reading').innerHTML='<div class="judgement"><b>'+esc(a.name)+'</b>'+esc(a.line)+'</div>'+
         (a.matched.length?tags(a.matched.map(c=>'共鸣 · '+c.name)):'')+
-        '<div class="tiny">自然七抽约 <strong>'+percent+'%</strong> · 约 '+Math.round(1/a.probability).toLocaleString('zh-CN')+' 分之一</div>'+
-        '<div class="tiny">按七项相乘'+(picks.aptitude.sub?'，含体质十分之一':'')+'。不含重抽、天命或成尊概率。</div>';
+        (showOdds?'<div class="tiny">自然七抽约 <strong>'+percent+'%</strong> · 约 '+Math.round(1/a.probability).toLocaleString('zh-CN')+' 分之一</div>':'');
       $('#chance-header').textContent='命 书 批 注';
-      $('#draw-probabilities').innerHTML=heading(picks.gu.name)+prose(M.powers[picks.gu.id].desc)+
+      $('#draw-probabilities').innerHTML=heading(picks.gu.name)+prose(powerText(picks.gu.id))+
         heading(picks.fate.name)+prose(D.lines[picks.fate.id].intro)+
-        (a.matched.length?heading('初见共鸣')+a.matched.map(c=>prose(c.name+' · '+c.reason)).join(''):'')+
-        prose('评语只看命书的罕见程度和共鸣，未卜一生胜负。');
+        (a.matched.length?heading('初见共鸣')+a.matched.map(c=>prose(c.name+' · '+c.reason)).join(''):'');
     }
     const statsNames={zz:'根基',luck:'气运',atk:'战力',mind:'心性',res:'底蕴',align:'正魔'};
     function sides(r) {
@@ -68,11 +72,13 @@
         const p=r.picks[w.key];return row(w.label,p.id==='tenjue'?p.sub:p.name);
       }).join('')+heading('修行')+'<div class="life-stats">'+Object.entries(statsNames).map(([k,name])=>
         row(name,Math.round(r.stats[k]*10)/10)).join('')+'</div>'+
-        prose(M.powers[r.picks.gu.id].desc)+(l.changes.length?heading('转折')+choiceList(l.changes):'');
+        prose(powerText(r.picks.gu.id))+(l.changes.length?heading('转折')+choiceList(l.changes):'');
       $('#life-world').innerHTML=heading('天命 · '+(l.known?d.name:'尚未显露'))+
         (l.known?prose(d.desc):'')+heading('局势 · '+(world?world.name:'四野平静'))+(world?prose(world.text):'')+
         heading('共鸣')+(l.chords.length?tags(chords(l.chords)):prose('静待机缘'))+
         heading('人物')+(l.bonds.length?l.bonds.map(b=>prose(b.name+' · '+b.role+' · '+b.change)).join(''):prose('尚无牵挂'))+
+        (G.Sign&&G.Sign.active(r).length?heading('命书技')+G.Sign.active(r).map(x=>{const st=G.Sign.state(r,x);
+          return prose(x.move+' · 普通抉择余 '+st.charges+' / '+st.max+(st.used?' · 共施展 '+st.used+' 次':''));}).join(''):'')+
         (l.dice.total?heading('听天')+prose(l.dice.total+' 次 · 最高 '+l.dice.best+' 连'):'');
     }
     function growth(s) {
@@ -241,11 +247,17 @@
       $('#settings-btn').onclick=()=>{
         const p=Store.load().settings;
         $('#voice').value=p.voice;$('#motion').checked=p.reduce;$('#pace').value=p.speed;
+        $('#show-odds').checked=p.showOdds;
         modal.showModal();
       };
-      for(const q of ['#voice','#motion','#pace']) $(q).onchange=()=>{
+      $('#notice-btn').onclick=()=>{
+        $('#notice-modal').showModal();
+        $('.notice-box').scrollTop=0;
+      };
+      for(const q of ['#voice','#motion','#pace','#show-odds']) $(q).onchange=()=>{
         const s=Store.load();
         s.settings.voice=$('#voice').value;s.settings.speed=$('#pace').value;s.settings.reduce=$('#motion').checked;
+        s.settings.showOdds=$('#show-odds').checked;
         Store.save(s);applyStyle(s.settings);renderSpeed(s.settings.speed);showStorageNotice();
       };
       $$('[data-close]').forEach(btn=>{btn.onclick=()=>btn.closest('dialog').close();});
@@ -262,6 +274,7 @@
         if(key==='backup')backup();
       };});
     }
-    return {home,seal,chances,reading,sides,ending,tab,settings,favorite,story,applyStyle};
+    return {home,seal,chances,reading,sides,ending,tab,settings,favorite,story,applyStyle,
+      get showOdds(){return showOdds;},withOdds,powerText,wheelPercent};
   };
 })(window);

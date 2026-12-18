@@ -4,7 +4,7 @@
  * ===================================================================== */
 @font-face {
   font-family: "GZKai";
-  src: url("assets/wenkai-subset.woff2") format("woff2");
+  src: url("assets/wenkai-subset.woff2?v=2.4") format("woff2");
   font-display: swap;
 }
 :root {
@@ -569,3 +569,37 @@ body:has(dialog[open]) { overflow: hidden; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition: none !important; }
   .ht-main i, .enso, .ht-sub { animation: none; }
 }
+
+/* ---------- V2.2：节奏与分量 ---------- */
+/* 属性变化的小签 */
+.le-d { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.log-bt .le-d { justify-content: center; }
+.le-d span { font-size: 12.5px; line-height: 1; padding: 4px 7px 3px; border: 1px solid currentColor; border-radius: 2px; letter-spacing: .04em; opacity: .85; }
+.le-d .up { color: #4f7a5c; }
+.le-d .down { color: #9a4a3a; }
+.le-d .al { color: var(--ink2); }
+/* 闭关铺垫 */
+.log-seclude { margin: 18px 0 6px; text-align: center; color: var(--ink2); font-size: 15px; letter-spacing: .06em; }
+.log-seclude span { display: block; margin: 0 auto 6px; width: max-content; font-size: 12px; letter-spacing: .5em; padding-left: .5em; color: var(--red); opacity: .8; }
+.log-seclude.in::after { content: "· · ·"; display: block; margin-top: 6px; color: var(--ink2); letter-spacing: .4em; animation: breath 1.2s ease-in-out 2; }
+@keyframes breath { 0%, 100% { opacity: .25; } 50% { opacity: .9; } }
+/* 生死与升仙：比普通日志更重 */
+.log-bt.major { margin: 14px 0 22px; font-size: 21px; line-height: 1.6; letter-spacing: .06em; }
+.log-bt.major.dead { color: var(--red); font-weight: bold; padding: 14px 8px; border-top: 1px solid rgba(179,38,30,.35); border-bottom: 1px solid rgba(179,38,30,.35); }
+.log-bt.major.ascend, .log-bt.major.nine { color: var(--ink); font-size: 23px; }
+.log-bt.major.ascend::before, .log-bt.major.ascend::after, .log-bt.major.nine::before, .log-bt.major.nine::after { content: "◆"; font-size: 11px; vertical-align: middle; }
+.log-bt.major.in { animation: inkdrop .9s ease-out; }
+@keyframes inkdrop { 0% { opacity: 0; letter-spacing: .4em; filter: blur(3px); } 100% { opacity: 1; letter-spacing: .06em; filter: none; } }
+/* 升仙 / 九转的一瞬水墨 */
+.ascend-ov { position: fixed; inset: 0; z-index: 60; pointer-events: none; display: flex; align-items: center; justify-content: center; }
+.ascend-ink { position: absolute; width: 140vmax; height: 140vmax; border-radius: 50%;
+  background: radial-gradient(circle, rgba(35,28,22,.55) 0%, rgba(35,28,22,.28) 32%, rgba(35,28,22,0) 62%);
+  transform: scale(0); animation: inkspread 2.2s ease-out forwards; }
+.ascend-ov.nine .ascend-ink { background: radial-gradient(circle, rgba(179,38,30,.45) 0%, rgba(35,28,22,.3) 35%, rgba(35,28,22,0) 62%); }
+.ascend-word { position: relative; font-size: 44px; color: #f6efe2; text-shadow: 0 0 18px rgba(0,0,0,.45); opacity: 0; animation: wordin 2.2s ease-out forwards; }
+.ascend-word .vt i { display: block; line-height: 1.15; font-style: normal; }
+@keyframes inkspread { 0% { transform: scale(0); opacity: 1; } 55% { opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+@keyframes wordin { 0% { opacity: 0; transform: scale(1.3); } 25% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; } }
+body.still .ascend-ov { display: none; }
+.log-bt.has-d::before, .log-bt.has-d::after { content: none; }
+.log-bt.good.has-d .bt-x::before, .log-bt.good.has-d .bt-x::after { content: "·"; color: var(--red); margin: 0 8px; }

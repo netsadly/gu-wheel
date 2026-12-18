@@ -207,7 +207,8 @@
     notice = trimmed ? "空间不足，已保留图鉴和最近 " + candidate.lives.length + " 条往世。" : "";
     return true;
   }
-  Store.save = function (s) {
+  // 仅新一世结算可按配额策略缩减往世。改设置、佩戴、珍藏不得挤掉旧命书。
+  Store.save = function (s, {allowTrim=false}={}) {
     var inspected=inspectSave(s);
     if (!inspected.valid) {
       notice="进度校验未通过，未覆盖存档。请先导出备份。";
@@ -224,7 +225,7 @@
         }
       } catch (e) { return useTemporary(s, "无法核对磁盘存档，未覆盖。"); }
     }
-    return persist(s, true) || useTemporary(s, "写入本地存档失败。");
+    return persist(s, allowTrim) || useTemporary(s, "写入本地存档失败。");
   };
   // 只在玩家明确确认后替换。导入必须完整写入，失败不更改当前会话或旧档。
   Store.importBackup = function (raw) {
@@ -241,7 +242,7 @@
       Object.values(s.codex).some(e=>e.card?.id===snap.id);
     if(seen) return {save:s,newEnding:false,newAch:[],found:{titles:[],auras:[],chords:[],saved:false},persisted:!temporary};
     var result=Archive.settle(s,run,snap);
-    result.persisted=Store.save(s);
+    result.persisted=Store.save(s,{allowTrim:true});
     records.set(run,result);
     return result;
   };

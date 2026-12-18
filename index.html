@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f2ead8">
-<title>蛊真人 · 仙尊大转盘　天命轮回 V2.1</title>
-<link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="scroll.css">
+<title>蛊真人 · 仙尊大转盘　天命轮回 V2.4</title>
+<link rel="stylesheet" href="style.css?v=2.4">
+<link rel="stylesheet" href="scroll.css?v=2.4">
 </head>
 <body data-screen="home">
 <div class="paper"></div>
@@ -19,7 +19,7 @@
 <!-- 首页 -->
 <section class="screen active" id="scr-home">
   <div class="home-strip">
-    <span class="edition"><i>卷贰</i> 天命轮回 <small>V2.1</small></span>
+    <span class="edition"><i>卷贰</i> 天命轮回 <small>V2.4</small></span>
     <button class="link" id="settings-btn" type="button">行囊 · 设置</button>
   </div>
   <div class="home-spread">
@@ -79,7 +79,7 @@
       <span class="draw-step" id="draw-step"></span>
       <span class="draw-title" id="draw-title"></span>
       <span class="draw-hint" id="draw-hint"></span>
-      <button type="button" class="link odds-link" id="btn-odds">概率</button>
+      <button type="button" class="link odds-link" id="btn-odds" hidden>概率</button>
     </div>
     <div class="stage" id="stage"></div>
     <div class="result" id="result" aria-live="polite"></div>
@@ -244,7 +244,6 @@
 <dialog class="modal" id="odds-modal" aria-labelledby="odds-title">
   <div class="modal-box odds-box">
     <h2 id="odds-title"></h2>
-    <p class="tip">按权重抽取，图案大小和滚动顺序仅供展示。概率经四舍五入。</p>
     <div id="odds-list"></div>
     <button type="button" class="btn ink" id="odds-close">知道了</button>
   </div>
@@ -276,11 +275,28 @@
     <label class="setting">旁白口吻 <select id="voice"><option value="origin">原味</option><option value="sober">正经</option><option value="sharp">毒舌</option></select></label>
     <label class="setting">演绎速度 <select id="pace"><option value="normal">常速</option><option value="fast">快速</option><option value="skip">略过</option></select></label>
     <label class="setting">减少动效 <input type="checkbox" id="motion"></label>
+    <label class="setting">显示概率 <input type="checkbox" id="show-odds"></label>
     <p class="tip">七轮定命，三次重抽。重抽即换新签，旧签不回。点转盘可以快进，途中可随时换速度。</p>
-    <p class="tip">听天由命有得有失。前三次续抽率相同，之后逐次降低，至多八次。称号与特效只供欣赏。</p>
+    <button type="button" class="btn text" id="notice-btn" aria-haspopup="dialog">公告 · 概率说明</button>
     <button type="button" class="btn text" data-open="backup">存档导入与导出</button>
     <button type="button" class="btn ink" data-close>收 起</button>
   </div>
+</dialog>
+<dialog class="modal" id="notice-modal" aria-labelledby="notice-title">
+  <article class="modal-box pane notice-box">
+    <h2 class="folio-title" id="notice-title" tabindex="-1" autofocus>公告 · 概率说明</h2>
+    <p>「显示概率」默认关闭，选择会随本机存档保留。开关只影响文字。无论开关，生死之险都会提醒。</p>
+    <h3>转盘与重抽</h3>
+    <p>每一签的机会取决于它的权重占该轮总权重的比例。扇面大小、滚动顺序和品级只供辨认。重抽沿用原权重，也可能抽回同一签。抽中十绝体后，十种体质等可能，重抽会重置整项资质。</p>
+    <h3>自然七抽</h3>
+    <p>假如从头抽一次、途中不重抽，恰好得到眼前这份命书的机会，就是七项概率相乘。若抽中十绝体，还要乘上具体体质的十分之一。这个数不计重抽过程，也不能推算天命、结局或成尊的机会。批语取自签的品级与共鸣。</p>
+    <h3>冒险与听天</h3>
+    <p>「把握」指所标选项这一次检定成功的机会。失手后是否陨落另行判定。「命线可续」指听完这一回、仍可继续时，再获一次选择的机会。机缘好坏另算。</p>
+    <p>同一件事里，续听的基础概率依次为 43%、43%、43%、19%、8%、3%、1%、0%。气运与相关共鸣在起手时修正，整串沿用，最多听八回。</p>
+    <h3>如何读数</h3>
+    <p>显示值按需四舍五入。每世能遇到的事随命书、境界与选择而变，单次机会和多局实测可能有出入。图鉴只记你的经历。称号与特效只供欣赏。</p>
+    <button type="button" class="btn ink" data-close>回到行囊</button>
+  </article>
 </dialog>
 
 <!-- 确认框 -->
@@ -296,18 +312,20 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="landscape.js"></script>
-<script src="data.js"></script>
-<script src="stories.js"></script>
-<script src="encounters.js"></script>
-<script src="game.js"></script>
-<script src="mandate.js"></script>
-<script src="chronicle.js"></script>
-<script src="fortune.js"></script>
-<script src="legends.js"></script>
-<script src="archive.js"></script>
-<script src="store.js"></script>
-<script src="library.js"></script>
-<script src="view.js"></script>
+<script src="landscape.js?v=2.4"></script>
+<script src="data.js?v=2.4"></script>
+<script src="stories.js?v=2.4"></script>
+<script src="encounters.js?v=2.4"></script>
+<script src="game.js?v=2.4"></script>
+<script src="mandate.js?v=2.4"></script>
+<script src="chronicle.js?v=2.4"></script>
+<script src="fortune.js?v=2.4"></script>
+<script src="legends.js?v=2.4"></script>
+<script src="signature.js?v=2.4"></script>
+<script src="destiny.js?v=2.4"></script>
+<script src="archive.js?v=2.4"></script>
+<script src="store.js?v=2.4"></script>
+<script src="library.js?v=2.4"></script>
+<script src="view.js?v=2.4"></script>
 </body>
 </html>

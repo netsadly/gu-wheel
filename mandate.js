@@ -14,7 +14,7 @@
     纯梦求真体: { path: 'hun', stats: { life: 12, mind: 5 }, text: '梦中淬魂，醒来时已参透一页魂道手记。' }
   });
   M.bodyWheel = {
-    key: 'body', label: '十绝体质', hint: '十体各占一成', kind: 'reel',
+    key: 'body', label: '十绝体质', hint: '十绝其一', oddsHint: '十体各占一成', kind: 'reel',
     options: aptitude.sub.map(function (name) {
       const b = aptitude.subBonus[name];
       return { id: name, name, weight: 1, desc: '天赋极盛，一至五转须渡十绝之劫。若修' +
@@ -179,7 +179,7 @@
     M.awaken(r,r.life.opening);
     r.openChords=r.life.chords.length;
     M.reveal(r,r.life.opening);
-    r.life.opening.push({type:'narr',text:'本命 · '+r.picks.gu.name+'　'+M.powers[r.picks.gu.id].desc});
+    r.life.opening.push({type:'narr',...powerLine(r.picks.gu.id,'本命 · '+r.picks.gu.name+'　')});
     r.life.opening.push({type:'narr',text:'仙缘 · '+r.picks.fate.name+'　'+D.lines[r.picks.fate.id].intro});
     for (const text of r.life.omens) r.life.opening.push({type:'narr',text:'重抽异象 · '+text});
   };
@@ -207,7 +207,7 @@
     const change=C.wheel(key).label+' · '+prev.name+' → '+o.name;
     r.life.changed[key]=true;
     r.life.changes.push(change);
-    out.push({type:'result',tone:'good',text:change+(key==='gu'?'。'+M.powers[id].desc:'')});
+    out.push({type:'result',tone:'good',...(key==='gu'?powerLine(id,change+'。'):{text:change})});
     return true;
   };
   M.improve = function(r,out) {
@@ -220,14 +220,18 @@
   };
   // 被动能力。每种本命蛊每世最多兑现一次，春秋蝉由核心的整转快照控制。
   const hits=(e,key)=>!!(e.check && e.check[key]);
-  const power=(desc,when,act)=>({desc,when,act});
+  const power=(desc,when,act,oddsText='')=>({desc,when,act,oddsText});
+  function powerLine(id,prefix) {
+    const p=M.powers[id];
+    return {text:prefix+p.desc,oddsText:p.oddsText};
+  }
   function extra(fx){ return (r,t)=>C.applyFx(r,fx); }
   M.powers={
-    yueguang:power('初次以战力应敌，月刃使成功率提高十五个百分点。',t=>hits(t.ev,'atk'),(r,t)=>{t.p+=0.15;}),
+    yueguang:power('初次以战力应敌，月刃助你抢占先机。',t=>hits(t.ev,'atk'),(r,t)=>{t.p+=0.15;},'成功率至多提高十五个百分点。'),
     jiuchong:power('首次以心性过关，酒虫精炼真元，额外添三点根基。',t=>hits(t.ev,'mind')&&t.roll<t.p,extra({zz:3})),
     baishi:power('初次比力差一点落败时，再发力挽回一局。',t=>hits(t.ev,'atk')&&t.roll>=t.p&&t.roll-t.p<0.24,(r,t)=>{t.p=1;}),
     heishi:power('首次力战取胜，顺手带回战利品。',t=>hits(t.ev,'atk')&&t.roll<t.p,extra({res:6})),
-    yupi:power('初次冒险失手，玉皮挡去该次致死风险的一半。',t=>t.ev.death&&t.roll>=t.p,(r,t)=>{t.death*=0.5;}),
+    yupi:power('初次涉险失手，玉皮护住要害。',t=>t.ev.death&&t.roll>=t.p,(r,t)=>{t.death*=0.5;},'该次致死风险减半。'),
     xiaoguang:power('首次遇到靠运气的探寻，照亮暗处，额外寻得元石。',t=>hits(t.ev,'luck'),extra({res:4,luck:1})),
     shengji:power('首次受挫，生机叶化开，添十二载寿元。',t=>t.roll>=t.p,extra({life:12})),
     yuemang:power('第一次力战获胜且有大胜可取时，直接触发大胜。',t=>t.ev.great&&hits(t.ev,'atk')&&t.roll<t.p,(r,t)=>{t.great=true;}),
@@ -244,6 +248,6 @@
     p.act(r,t,rng);
     t.p=Math.min(1,t.p);
     r.life.powers.push(g.id);
-    out.push({type:'narr',text:g.name+'应机 · '+p.desc});
+    out.push({type:'narr',...powerLine(g.id,g.name+'应机 · ')});
   };
 })(window);

@@ -384,7 +384,7 @@
     var stage = $("#stage");
     stage.innerHTML = "";
     $("#draw-title").innerHTML = esc(w.label);
-    $("#draw-hint").textContent = w.hint || "";
+    $("#draw-hint").textContent = (library.showOdds && w.oddsHint) || w.hint || "";
     $("#draw-step").textContent = w.key==="body" ? "专属" : state.rerollKey ? "重抽" : "其" + CN_NUM[D.wheels.indexOf(w) + 1] + " / " + CN_NUM[D.wheels.length];
     $("#result").innerHTML = '<div class="result-empty">轻触转盘或下方按钮，看天意如何</div>';
     var mode = w.mode || (w.options.length > 8 ? "scroll" : "wheel");
@@ -551,18 +551,24 @@
       state.spinning = false;
       showResult(w, res);
       setDrawButtons("result");
+      // 只在说明会把确认键挤出首屏时收起正文，保留招式名与余次。
+      const skill=$("#result .sign-note");
+      if (skill && $("#draw-actions").getBoundingClientRect().bottom+window.scrollY>window.innerHeight-4) skill.open=false;
     });
   }
 
   function showResult(w, res) {
     var o=w.options.find(x=>x.id===res.id);
     var rare=isRare(w,o);
-    var note=w.key==='body'?'重抽会重置整项资质。':w.key==='gu'?M.powers[o.id].desc:'';
+    var note=w.key==='body'?'重抽会重置整项资质。':w.key==='gu'?library.powerText(o.id):'';
     var result=$("#result");
+    const sign=GZ.Sign.of(w.key,o.id);
     result.dataset.rarity=M.rarity(w,o);
     result.innerHTML='<div class="result-name'+(rare?' rare':'')+'">'+esc(res.name)+library.seal(w,o)+'</div>'+
       '<div class="result-desc">'+esc(w.key==='gu'?note:o.desc||'')+'</div>'+
-      (w.key==='body'?'<div class="result-note">'+esc(note)+'</div>':'');
+      (w.key==='body'?'<div class="result-note">'+esc(note)+'</div>':'')+
+      (sign?'<details open class="result-note sign-note"><summary>命书技 · '+esc(sign.move)+
+        '　普通 '+sign.charges+' 次 · 专属不耗</summary>'+esc(sign.desc)+'</details>':'');
     if(rare && !reducedMotion() && speed!=='skip') {
       var flourish=el("div","rare-wash");
       $("#stage").appendChild(flourish);
@@ -657,6 +663,63 @@
     var sp = speedSetting();
     return sp === "skip" ? 0 : sp === "fast" ? 170 : 780;
   }
+  // 每条日志读完再停多久：平常事稍快，抉择与生死停得久一些。快进时按比例缩短。
+  function pauseFor(e) {
+    var base = delay(); if (!base) return 0;
+    var k = e.major ? 2.4 : e.type === "seclude" ? 1.9 : e.type === "realm" ? 1.3 :
+      e.type === "narr" ? 0.65 : e.type === "chosen" || e.type === "choice" ? 1.1 :
+      e.type === "event" ? (e.tone === "dead" ? 2 : 0.85 + Math.min(0.5, String(e.text || "").length / 120)) : 1;
+    return base * k;
+  }
+  // 本批日志里属性变了多少，挂在最后一条事件或抉择结果上。只读快照，不碰规则。
+  var STAT_LABEL = { zz: "根基", luck: "气运", atk: "战力", mind: "心性", res: "底蕴", life: "寿元" };
+  function statDelta(before, after) {
+    var out = [];
+    Object.keys(STAT_LABEL).forEach(function (k) {
+      var d = Math.round((after[k] || 0) - (before[k] || 0));
+      if (d) out.push({ text: STAT_LABEL[k] + (d > 0 ? " +" : " −") + Math.abs(d), up: d > 0 });
+    });
+    var a = Math.round((after.align || 0) - (before.align || 0));
+    if (a) out.push({ text: (a > 0 ? "正 +" : "魔 +") + Math.abs(a), up: null });
+    return out;
+  }
+  function chipsHTML(list) {
+    return '<div class="le-d">' + list.map(function (c) {
+      return '<span class="' + (c.up === null ? "al" : c.up ? "up" : "down") + '">' + esc(c.text) + "</span>";
+    }).join("") + "</div>";
+  }
+  function stageEntries(run, entries, before, realmBefore) {
+    if (entries.some(function (e) { return e.type === "revive"; })) return entries;
+    var bt = entries.find(function (e) { return e.type === "bt"; });
+    // 冲关前先铺一行闭关，让玩家知道这一下在赌什么
+    if (bt && realmBefore < 9 && !/^还没来得及/.test(bt.text)) {
+      var next = D.realms[realmBefore + 1];
+      var line = realmBefore === 5 ? "你封了洞府，开始冲击仙窍。五转升仙，九死一生。" :
+        realmBefore === 8 ? "你独坐天地之间，准备迈出最后一步。" :
+        "你封了洞府，开始冲击" + next.name + "。";
+      entries = entries.slice();
+      entries.splice(entries.indexOf(bt), 0, { type: "seclude", text: line });
+    }
+    entries.forEach(function (e) {
+      if ((e.type === "bt" || e.type === "result") && e.tone === "dead") e.major = "dead";
+      if (e.type === "bt" && e.tone === "good" && (realmBefore === 5 || realmBefore === 8)) e.major = realmBefore === 5 ? "ascend" : "nine";
+    });
+    if (!bt && !run.done) {
+      var chips = statDelta(before, run.stats);
+      var host = entries.slice().reverse().find(function (e) {
+        return (e.type === "event" && e.result) || e.type === "result" || e.type === "chosen";
+      });
+      if (host && chips.length) host.delta = chips;
+    }
+    return entries;
+  }
+  function ascendShow(kind) {
+    if (reducedMotion() || speedSetting() === "skip") return;
+    var o = el("div", "ascend-ov " + kind, '<div class="ascend-ink"></div><div class="ascend-word">' +
+      vert(kind === "nine" ? "天地失声" : "仙窍洞开") + "</div>");
+    document.body.appendChild(o);
+    setTimeout(function () { o.remove(); }, 2300);
+  }
 
   function startLife() {
     var nm = ($("#name-input").value || "").replace(/\s+/g, "").slice(0, 8);
@@ -682,8 +745,59 @@
       }).join("") + "</div>";
     $("#life-log").appendChild(head);
     requestAnimationFrame(function () { head.classList.add("in"); });
-    Core.openingLines(run).forEach(function (n) { appendEntry(n); });
-    playLoop(state.token);
+    readOpening(Core.openingLines(run),state.token);
+  }
+
+  async function readOpening(entries,token) {
+    for (const entry of entries) {
+      if (token!==state.token) return;
+      const node=appendEntry(entry);
+      if (entry.prologue && speedSetting()!=='skip') {
+        await readPrologue(node,entry.text.length,token);
+        if (token!==state.token) return;
+        if ($('dialog[open]')) await waitForReading(token);
+      }
+    }
+    if (token===state.token) playLoop(token);
+  }
+
+  // 只累计可阅读的时间。途中切速沿用已读比例，返回首页则废弃本世的续播。
+  function readPrologue(node,length,token) {
+    const normal=Math.min(30000,Math.max(6000,1200+length*105));
+    const button=el('button','link prologue-next','轻点继续 ›');
+    button.type='button';
+    node.querySelector('.le-t').appendChild(button);
+    node.classList.add('reading-now');
+    focusAction(button);
+    const top=$('#life-sticky').getBoundingClientRect().bottom+12;
+    const rect=node.getBoundingClientRect();
+    window.scrollBy({top:Math.max(0,Math.min(rect.top-top,rect.bottom+20-window.innerHeight)),behavior:'instant'});
+    return new Promise(resolve=>{
+      let frame, last=performance.now(), progress=0;
+      function resetClock() { last=performance.now(); }
+      function finish() {
+        cancelAnimationFrame(frame);
+        document.removeEventListener('visibilitychange',resetClock);
+        node.removeEventListener('click',tap);
+        node.classList.remove('reading-now');
+        button.remove();
+        resolve();
+      }
+      function tap(event) {
+        if (event.target===button || window.getSelection()?.isCollapsed!==false) finish();
+      }
+      function tick(now) {
+        if (token!==state.token || speedSetting()==='skip') return finish();
+        const ms=Math.max(0,Math.min(100,now-last));
+        last=now;
+        if (!document.hidden && !$('dialog[open]')) progress+=ms/(speedSetting()==='fast'?normal/8:normal);
+        if (progress>=1) return finish();
+        frame=requestAnimationFrame(tick);
+      }
+      node.addEventListener('click',tap);
+      document.addEventListener('visibilitychange',resetClock);
+      frame=requestAnimationFrame(tick);
+    });
   }
 
   function updateLifeHead() {
@@ -698,6 +812,7 @@
   function appendEntry(e) {
     if (!e) return;
     var box = $("#life-log");
+    const text=esc(library.withOdds(e.text,e.oddsText));
     var d;
     switch (e.type) {
       case "realm":
@@ -706,26 +821,42 @@
           '<div class="lr-s">' + esc(e.sub) + "　·　" + e.age + " 岁</div>");
         break;
       case "event":
+        if (e.prologue) {
+          d=el('div','log-event prologue','<div class="le-t">'+esc(e.title)+'</div>');
+          const body=el('div','le-x');
+          for (let i=0;i<e.prologue.length;i+=2) {
+            const paragraph=el('p');
+            paragraph.textContent=e.prologue.slice(i,i+2).join('');
+            body.appendChild(paragraph);
+          }
+          d.appendChild(body);
+          break;
+        }
         d = el("div", "log-event " + (e.tone || "") + (e.mascot ? " egg" : ""),
           '<div class="le-t">' + (e.mascot ? mascotSVG("inline") : "") + esc(e.title) + (e.great ? '<span class="great">大成</span>' : "") + "</div>" +
-          '<div class="le-x">' + esc(e.text) + "</div>" +
-          (e.result ? '<div class="le-r">' + esc(e.result) + "</div>" : ""));
+          '<div class="le-x">' + text + "</div>" +
+          (e.result ? '<div class="le-r">' + esc(e.result) + "</div>" : "") + (e.delta ? chipsHTML(e.delta) : ""));
         break;
       case "narr":
-        d = el("div", "log-narr", "<span>旁白</span>" + esc(e.text));
+        d = el("div", "log-narr", "<span>旁白</span>" + text);
         break;
       case "bt":
       case "result":
-        d = el("div", "log-bt " + (e.tone || ""), esc(e.text));
+        d = el("div", "log-bt " + (e.tone || "") + (e.major ? " major " + e.major : "") + (e.delta ? " has-d" : ""),
+          e.delta ? '<span class="bt-x">' + text + "</span>" + chipsHTML(e.delta) : text);
+        break;
+      case "seclude":
+        d = el("div", "log-seclude", "<span>闭关</span>" + esc(e.text));
         break;
       case "revive":
         d = el("div", "log-revive", '<span class="cicada">蝉</span>' + esc(e.text));
         break;
       case "choice":
-        d = el("div", "log-choice", '<div class="lc-k">抉 择</div><div class="le-t">' + esc(e.title) + '</div><div class="le-x">' + esc(e.text) + "</div>");
+        d = el("div", "log-choice", '<div class="lc-k">抉 择</div><div class="le-t">' + esc(e.title) + '</div><div class="le-x">' + text + "</div>");
         break;
       case "chosen":
-        d = el("div", "log-chosen", "<b>" + esc(e.label) + "</b>" + esc(e.text));
+        d = el("div", "log-chosen" + (e.sign !== undefined ? " sign" : ""), "<b>" + esc(e.label) + "</b>" + esc(e.text) + (e.delta ? chipsHTML(e.delta) : ""));
+        if (e.sign !== undefined) d.dataset.rarity = e.sign;
         break;
       case "end":
         d = el("div", "log-end" + (e.nine ? " nine" : ""), '<span>' + (e.nine ? "大道已成" : "命数已尽") + "</span>" + esc(e.name));
@@ -736,7 +867,8 @@
     if (e.rewound) d.classList.add("rewound");
     box.appendChild(d);
     requestAnimationFrame(function () { d.classList.add("in"); });
-    if (speedSetting() !== "skip") d.scrollIntoView({ block: "end", behavior: reducedMotion() ? "auto" : "smooth" });
+    if (!e.prologue && speedSetting() !== "skip") d.scrollIntoView({ block: "end", behavior: reducedMotion() ? "auto" : "smooth" });
+    return d;
   }
 
   async function waitForReading(token) {
@@ -752,13 +884,16 @@
     while (token === state.token && !run.done) {
       if ($("dialog[open]")) { await waitForReading(token); continue; }
       var entries;
+      var before = Object.assign({}, run.stats), realmBefore = run.realm;
       if (run.pending) {
         var idx = await askChoice(run, token);
         if (token !== state.token || idx === null) return;
+        before = Object.assign({}, run.stats);
         entries = Core.choose(run, idx, rng);
       } else {
         entries = Core.advance(run, rng);
       }
+      entries = stageEntries(run, entries, before, realmBefore);
       // 终局与写档在同一个任务内完成。日志、按钮和演出只负责展示。
       if (run.done) {
         run.title = Core.makeTitle(run, visualRng);
@@ -776,10 +911,11 @@
             if (nodes[j].classList.contains("log-realm")) break;
           }
         }
+        if (entries[i].major === "ascend") ascendShow("ascend");
         appendEntry(entries[i]);
         updateLifeHead();
-        var dl = delay();
-        if (dl) await sleep(entries[i].type === "narr" ? dl * 0.7 : entries[i].type === "realm" ? dl * 1.2 : dl);
+        var dl = pauseFor(entries[i]);
+        if (dl) await sleep(dl);
       }
     }
     if (token !== state.token) return;
@@ -808,9 +944,10 @@
       }
       state.finishChoice = settle;
       c.options.forEach(function (o, i) {
-        var b=el("button","btn choice-btn"+(o.listen?" listen":""),
-          '<span>'+esc(o.label)+'</span>'+(o.hint?'<small>'+esc(o.hint)+'</small>':''));
+        var b=el("button","btn choice-btn"+(o.listen?" listen":"")+(o.sign?" sign":""),
+          '<span>'+esc(o.label)+'</span>'+(o.hint?'<small>'+esc(library.withOdds(o.hint,o.oddsText))+'</small>':''));
         b.type="button";
+        if(o.sign) b.dataset.rarity=o.tier;
         b.addEventListener("click", function () { settle(i); });
         box.appendChild(b);
       });
@@ -1277,8 +1414,7 @@
 
   function openOdds() {
     var w = wheelState.wheel;
-    if (!w) return;
-    var total = w.options.reduce(function (sum, o) { return sum + o.weight; }, 0);
+    if (!w || !library.showOdds) return;
     $("#odds-title").textContent = w.label + " · 抽取概率";
     var list = $("#odds-list");
     list.innerHTML = "";
@@ -1286,7 +1422,7 @@
       var row = el("div", "odds-row");
       var value = el("span");
       row.textContent = o.name;
-      value.textContent = Number((o.weight * 100 / total).toFixed(3)) + "%";
+      value.textContent = library.wheelPercent(w,o);
       row.appendChild(value);
       list.appendChild(row);
     });
