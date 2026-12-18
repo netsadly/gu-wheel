@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2ead8">
+<title>蛊真人 · 仙尊大转盘　天命轮回 V2.1</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="scroll.css">
+</head>
+<body data-screen="home">
+<div class="paper"></div>
+<div id="aura-art" aria-hidden="true"></div>
+<div id="save-notice" role="status" hidden></div>
+
+<!-- 远山（水墨背景） -->
+<canvas class="mountains" aria-hidden="true"></canvas>
+
+<!-- 首页 -->
+<section class="screen active" id="scr-home">
+  <div class="home-strip">
+    <span class="edition"><i>卷贰</i> 天命轮回 <small>V2.1</small></span>
+    <button class="link" id="settings-btn" type="button">行囊 · 设置</button>
+  </div>
+  <div class="home-spread">
+  <aside class="home-side home-left" aria-label="轮回记">
+    <h2 class="folio-title">轮 回 记</h2>
+    <div class="home-ledger" id="home-ledger"></div>
+    <button type="button" class="ink-link" data-open="stats">阅生涯 <i>›</i></button>
+  </aside>
+  <div class="home">
+    <div class="home-top">春秋蝉鸣　光阴倒流</div>
+    <div class="home-hero">
+      <svg class="enso" viewBox="0 0 200 200" aria-hidden="true">
+        <path d="M150 38 C120 16 64 18 38 56 C14 92 26 150 74 170 C122 190 176 162 182 112 C186 82 172 58 156 46" fill="none" stroke="#231c16" stroke-width="9" stroke-linecap="round" opacity=".09"/>
+        <path d="M154 42 C126 22 70 22 44 58" fill="none" stroke="#231c16" stroke-width="3" stroke-linecap="round" opacity=".08"/>
+      </svg>
+      <div class="home-title">
+        <h1 class="ht-main"><i>蛊</i><i>真</i><i>人</i></h1>
+        <div class="ht-side">
+          <div class="ht-sub"><i>仙</i><i>尊</i><i>大</i><i>转</i><i>盘</i></div>
+          <button type="button" class="home-seal" id="home-seal" aria-label="印章"><div class="seal s4"><i>春</i><i>秋</i><i>一</i><i>梦</i></div></button>
+        </div>
+      </div>
+    </div>
+    <p id="worn-title" hidden></p>
+    <p class="home-poem">人是万物之灵，蛊是天地真精。<br>十人入局，九人化尘。</p>
+    <div class="home-btns">
+      <button type="button" class="btn ink big" id="btn-start">开始新的一生</button>
+      <button type="button" class="btn text" id="btn-codex">图鉴 · 往世 · 生涯</button>
+    </div>
+    <div class="home-info" id="home-progress"></div>
+    <div class="home-info soul" id="home-souls" style="display:none"></div>
+  </div>
+    <aside class="home-side home-right" aria-label="往世摘录">
+      <h2 class="folio-title" id="home-leaf-title">卷 首 语</h2>
+      <div id="home-leaf"></div>
+      <button type="button" class="ink-link" data-open="lives">翻阅往世 <i>›</i></button>
+    </aside>
+  </div>
+</section>
+
+<!-- 开局抽取 -->
+<section class="screen" id="scr-draw">
+  <header class="bar">
+    <button type="button" class="link go-home" aria-label="返回">‹ 返回</button>
+    <div class="bar-mid">命　书</div>
+    <div class="bar-r" id="cicadas" title="春秋蝉"></div>
+  </header>
+  <div class="draw-spread">
+  <aside class="draw-left">
+    <h2 class="folio-title desktop">七 卷 命 书</h2>
+    <div class="book" id="book" aria-label="命书七项"></div>
+    <p class="aside-tip desktop" id="book-note"></p>
+  </aside>
+  <div class="draw-center">
+  <div id="draw-main">
+    <div class="draw-head">
+      <span class="draw-step" id="draw-step"></span>
+      <span class="draw-title" id="draw-title"></span>
+      <span class="draw-hint" id="draw-hint"></span>
+      <button type="button" class="link odds-link" id="btn-odds">概率</button>
+    </div>
+    <div class="stage" id="stage"></div>
+    <div class="result" id="result" aria-live="polite"></div>
+    <div class="actions" id="draw-actions"></div>
+  </div>
+  <div id="summary" style="display:none">
+    <div class="summary-box">
+      <div class="reading" id="summary-reading"></div>
+      <div class="name-label">此 生 名 讳</div>
+      <div class="name-row">
+        <input id="name-input" maxlength="8" autocomplete="off" spellcheck="false" aria-label="姓名">
+        <button type="button" class="link" id="btn-rename">换一个</button>
+      </div>
+      <p class="tip" id="summary-tip"></p>
+      <button type="button" class="btn ink big" id="btn-begin">踏上蛊途</button>
+    </div>
+  </div>
+  </div>
+  <aside class="draw-right desktop">
+    <h2 class="folio-title" id="chance-header">天 机 阁</h2>
+    <div id="draw-probabilities"></div>
+  </aside>
+  </div>
+</section>
+
+<!-- 人生路 -->
+<section class="screen" id="scr-life">
+  <div id="life-sticky">
+  <header class="bar sticky">
+    <button type="button" class="link go-home" aria-label="返回">‹</button>
+    <div class="bar-mid life-head"><b id="life-name"></b><span class="realm-chip" id="life-realm"></span><span id="life-age"></span></div>
+    <div class="speed" role="group" aria-label="播放速度">
+      <button type="button" class="speed-btn" data-speed="normal" aria-label="常速" title="常速">常</button>
+      <button type="button" class="speed-btn" data-speed="fast" aria-label="快进" title="快进">快</button>
+      <button type="button" class="speed-btn" data-speed="skip" aria-label="略过演绎" title="略过演绎">略</button>
+    </div>
+  </header>
+    <button type="button" class="fold-btn" id="inspect-btn">命书 · 天命 · 故人　＋</button>
+  </div>
+  <div class="life-spread">
+    <aside class="life-side life-left">
+      <h2 class="folio-title desktop">此 身 命 书</h2>
+      <div id="life-book"></div>
+    </aside>
+    <aside class="life-side life-right">
+      <h2 class="folio-title desktop">天 机 阁</h2>
+      <div id="life-world"></div>
+    </aside>
+    <div class="life-center">
+  <div class="life-log" id="life-log"></div>
+  <div class="life-foot" id="life-foot">
+    <button type="button" class="btn ink big" id="life-end-btn">盖 棺 定 论</button>
+  </div>
+    </div>
+  </div>
+  <div class="choice-panel" id="choice-panel" role="group" aria-labelledby="choice-title" inert>
+    <div class="choice-k">抉　择</div>
+    <div class="choice-title" id="choice-title"></div>
+    <div class="choice-opts" id="choice-opts"></div>
+  </div>
+</section>
+
+<!-- 结局 -->
+<section class="screen" id="scr-ending">
+  <div class="end-spread">
+  <div class="ending">
+    <div class="end-tag" id="end-tag"></div>
+    <h1 class="end-name" id="end-name"></h1>
+    <div class="end-seal" id="end-seal"></div>
+    <div class="end-who" id="end-who"></div>
+    <div class="end-meta" id="end-meta"></div>
+    <div class="end-paper">
+      <p class="end-text" id="end-text"></p>
+      <p class="end-comment" id="end-comment"></p>
+    </div>
+    <div id="end-reviews"></div>
+    <div class="end-progress" id="end-progress"></div>
+    <div class="end-btns">
+      <button type="button" class="btn ink" id="btn-card">命格卡</button>
+      <button type="button" class="btn line" id="btn-again">再入轮回</button>
+    </div>
+    <div class="end-links">
+      <button type="button" class="btn text" id="btn-favorite">珍藏此世</button>
+      <button type="button" class="btn text" id="btn-end-codex">图鉴</button>
+      <button type="button" class="btn text go-home">返回首页</button>
+    </div>
+  </div>
+  <aside class="afterword"><h2 class="folio-title">此 生 拾 遗</h2>
+    <div id="end-rewards"></div>
+    <div id="end-story"></div>
+  </aside>
+  </div>
+</section>
+
+<!-- 图鉴 -->
+<section class="screen" id="scr-codex">
+  <header class="bar">
+    <button type="button" class="link go-home" aria-label="返回">‹ 返回</button>
+    <div class="bar-mid">图　鉴</div>
+    <button class="link bar-r" id="backup-btn" type="button">存档</button>
+  </header>
+  <div class="codex-head">
+    <div class="codex-count" id="codex-count"></div>
+    <div class="codex-sub" id="codex-sub"></div>
+    <div class="progress"><div class="progress-bar" id="codex-bar"></div></div>
+    <div class="tabs">
+      <button type="button" class="tab on" data-tab="endings">结局</button>
+      <button type="button" class="tab" data-tab="ach">成就</button>
+      <button type="button" class="tab" data-tab="chords">共鸣</button>
+      <button type="button" class="tab" data-tab="relics">装扮</button>
+      <button type="button" class="tab" data-tab="lives">往世</button>
+      <button type="button" class="tab" data-tab="favorites">珍藏</button>
+      <button type="button" class="tab" data-tab="stats">生涯</button>
+    </div>
+  </div>
+  <div id="codex-body"></div>
+  <div class="save-tools" role="group" aria-label="存档管理">
+    <button type="button" class="link" id="btn-export">导出存档</button>
+    <button type="button" class="link" id="btn-import">导入存档</button>
+    <input type="file" accept=".json,application/json" id="save-file" hidden>
+    <button type="button" class="link" id="btn-original" hidden>导出异常原文</button>
+  </div>
+  <p class="tip save-tip">V2 进度保存在当前浏览器。可以导入稳定版备份。换设备或清理数据前，请先导出。</p>
+  <div class="codex-foot">
+    <button type="button" class="codex-mascot" id="codex-mascot" aria-label="橙色小蛊"></button>
+    <button type="button" class="link danger" id="btn-reset">清空存档</button>
+  </div>
+</section>
+
+<!-- 卷外。诗与水面都可用键盘阅读。 -->
+<dialog id="night-scroll" aria-labelledby="night-title" aria-describedby="night-verse">
+  <div class="night-painting">
+    <canvas id="night-ink" width="0" height="0" aria-hidden="true"></canvas>
+    <h2 id="night-title">天外落款</h2>
+    <div class="night-sky" aria-hidden="true">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+        <polyline points="4,44 25,12 46,49 67,36 87,5"/>
+      </svg>
+      <span class="night-star"><i>a</i></span>
+      <span class="night-star"><i>s</i></span>
+      <span class="night-star"><i>t</i></span>
+      <span class="night-star"><i>r</i></span>
+      <span class="night-star"><i>a</i></span>
+      <span class="seal night-sign">六<i>·</i>三</span>
+    </div>
+    <p id="night-verse">
+      <span>天意让我在卷末写一个『终』字。</span>
+      <span data-verse-step hidden>我想了想，<i data-verse-step hidden>偷偷给你留了四个字。</i></span>
+      <strong data-verse-step hidden>『再入轮回』<i>。</i></strong>
+    </p>
+    <button type="button" id="night-lake" aria-label="轻叩湖面" autofocus>
+      <span class="lake-hint" aria-hidden="true">轻叩湖面<span><i></i><i></i><i></i></span></span>
+    </button>
+    <button type="button" class="night-close" data-close aria-label="收卷，返回首页">收卷</button>
+    <span class="night-status" role="status" aria-atomic="true"></span>
+  </div>
+</dialog>
+
+<!-- 九转演出 -->
+<dialog class="nine-ov" id="nine" aria-label="九转成尊"></dialog>
+
+<dialog class="modal" id="odds-modal" aria-labelledby="odds-title">
+  <div class="modal-box odds-box">
+    <h2 id="odds-title"></h2>
+    <p class="tip">按权重抽取，图案大小和滚动顺序仅供展示。概率经四舍五入。</p>
+    <div id="odds-list"></div>
+    <button type="button" class="btn ink" id="odds-close">知道了</button>
+  </div>
+</dialog>
+
+<!-- 命格卡 -->
+<dialog class="modal" id="card-modal" aria-label="命格卡">
+  <div class="modal-box card-box">
+    <div class="card-head"><button class="link" id="card-style" type="button">切换卡面</button>
+    <button class="link" id="card-favorite" type="button">珍藏此世</button></div>
+    <img id="card-img" alt="命格卡">
+    <details id="story-fold"><summary>展开这份命书</summary><div id="card-story"></div></details>
+    <p class="tip">手机上长按图片即可存入相册</p>
+    <div class="modal-btns">
+      <a class="btn ink" id="card-dl" href="#" download="命格卡.png">下载图片</a>
+      <button type="button" class="btn line" id="card-close">关闭</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="modal" id="inspect-modal" aria-label="命书与局势">
+  <div class="modal-box pane"><h2 class="folio-title">此 生 命 书</h2><div id="inspect-body"></div>
+    <button type="button" class="btn ink" data-close>回到人生志</button>
+  </div>
+</dialog>
+<dialog class="modal" id="settings-modal" aria-label="行囊与设置">
+  <div class="modal-box pane">
+    <h2 class="folio-title">行 囊</h2>
+    <label class="setting">旁白口吻 <select id="voice"><option value="origin">原味</option><option value="sober">正经</option><option value="sharp">毒舌</option></select></label>
+    <label class="setting">演绎速度 <select id="pace"><option value="normal">常速</option><option value="fast">快速</option><option value="skip">略过</option></select></label>
+    <label class="setting">减少动效 <input type="checkbox" id="motion"></label>
+    <p class="tip">七轮定命，三次重抽。重抽即换新签，旧签不回。点转盘可以快进，途中可随时换速度。</p>
+    <p class="tip">听天由命有得有失。前三次续抽率相同，之后逐次降低，至多八次。称号与特效只供欣赏。</p>
+    <button type="button" class="btn text" data-open="backup">存档导入与导出</button>
+    <button type="button" class="btn ink" data-close>收 起</button>
+  </div>
+</dialog>
+
+<!-- 确认框 -->
+<dialog class="modal" id="confirm" aria-labelledby="confirm-msg">
+  <div class="modal-box">
+    <p id="confirm-msg"></p>
+    <div class="modal-btns">
+      <button type="button" class="btn ink" id="confirm-yes">确定</button>
+      <button type="button" class="btn line" id="confirm-no">算了</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="landscape.js"></script>
+<script src="data.js"></script>
+<script src="stories.js"></script>
+<script src="encounters.js"></script>
+<script src="game.js"></script>
+<script src="mandate.js"></script>
+<script src="chronicle.js"></script>
+<script src="fortune.js"></script>
+<script src="legends.js"></script>
+<script src="archive.js"></script>
+<script src="store.js"></script>
+<script src="library.js"></script>
+<script src="view.js"></script>
+</body>
+</html>
